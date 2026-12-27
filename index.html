@@ -9,10 +9,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <!-- Chart.js draws the charts on the Analysis page. "defer" means the game never waits for it.
+       "integrity" is a fingerprint: the browser refuses the file if it has been tampered with. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
 </head>
 <body>
 
-  <!-- Only one of these six screens is visible at a time. app.js and tournament.js switch between them. -->
+  <!-- The main menu, shown on every screen -->
+  <nav class="main-nav" aria-label="Main">
+    <button id="nav-game" aria-current="page">Game</button>
+    <button id="nav-analysis" aria-current="false">Analysis</button>
+  </nav>
+
+  <!-- Only one of these seven screens is visible at a time. app.js, tournament.js and analysis.js switch between them. -->
 
   <!-- SCREEN 1: Welcome -->
   <main id="welcome-screen" class="screen welcome" hidden>
@@ -106,6 +115,79 @@
     <button id="undo-final-button" class="text-button">Undo last pick</button>
   </main>
 
+  <!-- SCREEN 7: Analysis. analysis.js fills in all the empty lists and tables. -->
+  <main id="analysis-screen" class="screen analysis" hidden>
+    <h1 id="analysis-title" tabindex="-1">The analysis</h1>
+
+    <!-- Shown until the first tournament is finished -->
+    <div id="analysis-empty" class="analysis-empty">
+      <h2>No results to analyse yet</h2>
+      <p class="intro">Crown your first champion, then come back to see the upsets and favourites.</p>
+      <button id="analysis-back-button" class="button">Back to the game</button>
+    </div>
+
+    <div id="analysis-content" hidden>
+      <p id="analysis-text" class="intro"></p>
+      <ul id="headlines" class="stats"></ul>
+      <p id="chart-warning" class="note" hidden>The charts need an internet connection. Everything else still works.</p>
+
+      <section>
+        <h2>Upsets</h2>
+        <p id="upset-total" class="intro"></p>
+        <ol id="upset-list" class="upsets"></ol>
+      </section>
+
+      <section>
+        <h2>Head vs heart</h2>
+        <p class="intro">Did the dishes she scored highest go on to win?</p>
+        <div class="two-columns">
+          <div class="panel">
+            <h3>Heart favourites</h3>
+            <p class="note">Went further than their score predicted</p>
+            <ul id="heart-list" class="verdicts"></ul>
+          </div>
+          <div class="panel">
+            <h3>Underachievers</h3>
+            <p class="note">Scored high but went out early</p>
+            <ul id="under-list" class="verdicts"></ul>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="scatter-box">
+            <h3>Tasting score and round reached</h3>
+            <p class="note">Tap a shape to see the dish.</p>
+            <div class="chart chart-tall"><canvas id="scatter-chart" role="img" aria-label="Scatter chart of tasting score against round reached. The same numbers are in the table below."></canvas></div>
+          </div>
+          <details>
+            <summary>See the numbers</summary>
+            <table>
+              <thead><tr><th scope="col">Dish</th><th scope="col">Score</th><th scope="col">Seed</th><th scope="col">Predicted</th><th scope="col">Reached</th></tr></thead>
+              <tbody id="head-heart-table"></tbody>
+            </table>
+          </details>
+        </div>
+      </section>
+
+      <section>
+        <h2>Cuisines</h2>
+        <p id="cuisine-empty" class="intro" hidden>Score some dishes to see the averages.</p>
+        <div class="two-columns">
+          <div id="cuisine-box" class="panel">
+            <h3>Average tasting score</h3>
+            <div class="chart"><canvas id="cuisine-chart" role="img" aria-label="Bar chart of average tasting score by cuisine. The same numbers are in the table next to it."></canvas></div>
+          </div>
+          <div class="panel">
+            <h3>Scores and match wins</h3>
+            <table>
+              <thead><tr><th scope="col">Cuisine</th><th scope="col">Score</th><th scope="col">Matches won</th></tr></thead>
+              <tbody id="cuisine-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
   <!-- Shown only if the browser refuses to save -->
   <p id="save-warning" class="save-warning" role="alert" hidden>
     This browser isn't saving your progress, so it will be lost when the page closes.
@@ -124,6 +206,7 @@
   <!-- The order matters: app.js starts everything, so it must come last -->
   <script src="data.js"></script>
   <script src="tournament.js"></script>
+  <script src="analysis.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

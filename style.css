@@ -8,6 +8,8 @@
   --muted: #b3c2ba;
   --accent: #f2b84b;
   --danger: #ef8a75;
+  --chart-gold: #cf9025;     /* chart colours, chosen so colour-blind people can tell them apart */
+  --chart-blue: #5b93ee;
   --gold: linear-gradient(135deg, #ffe9ad, #f2b84b 45%, #b87a1e);
   --silver: linear-gradient(135deg, #ffffff, #c3ccd1 45%, #87949b);
   --bronze: linear-gradient(135deg, #f6cfa6, #cd8a52 45%, #8f5428);
@@ -15,6 +17,7 @@
   --shadow: 0 16px 40px rgb(0 0 0 / 0.35);
   --glow: 0 0 0 2px var(--accent), 0 12px 48px rgb(242 184 75 / 0.45);
   --radius: 18px;
+  --nav-height: 60px;
   --result-time: 0.45s;      /* how long the winner glows (matches RESULT_TIME in tournament.js) */
   --heading-font: "Bodoni Moda", Didot, "Bodoni MT", Georgia, serif;
   --body-font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
@@ -90,6 +93,26 @@ button:focus-visible, input:focus-visible {
   outline-offset: 4px;
 }
 
+/* ===== Main menu ===== */
+.main-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: var(--nav-height);
+  padding-top: 12px;
+}
+.main-nav button {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  transition: color 0.2s, background 0.2s;
+}
+.main-nav button:hover { color: var(--text); }
+.main-nav button[aria-current="page"] { background: var(--panel-light); color: var(--text); font-weight: 600; }
+
 /* ===== Photos =====
    The whole photo is shown, whatever its shape. A blurred copy fills the gaps. */
 .photo {
@@ -128,7 +151,7 @@ button:focus-visible, input:focus-visible {
 
 /* ===== Screen 1: Welcome ===== */
 .welcome {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--nav-height));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -430,6 +453,63 @@ input[type="range"] {
 
 .champion-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 12px; }
 
+/* ===== Screen 7: Analysis ===== */
+.analysis > h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); margin-bottom: 8px; }
+.analysis section { margin-top: 72px; }
+.analysis section > h2 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 8px; }
+.analysis h3 { font-size: 1.125rem; font-weight: 600; }
+.analysis ul, .analysis ol { list-style: none; padding: 0; }
+.note { color: var(--muted); font-size: 0.9rem; }
+
+.analysis-empty { display: grid; justify-items: start; gap: 16px; margin-top: 24px; padding: 40px; border-radius: var(--radius); background: var(--panel); }
+.analysis-empty h2 { font-size: 1.75rem; }
+
+.panel { min-width: 0; margin-top: 20px; padding: 24px; border-radius: var(--radius); background: var(--panel); }
+.two-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); column-gap: 20px; }
+
+/* Stat cards: the two about a dish are wider, to fit its photo and name */
+.stats { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-top: 32px; }
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  animation: rise 0.45s ease-out backwards;
+}
+.stat:nth-child(2) { animation-delay: 0.06s; }
+.stat:nth-child(3) { animation-delay: 0.12s; }
+.stat:nth-child(4) { animation-delay: 0.18s; }
+.stat .photo { flex: none; width: 112px; height: 112px; }
+.stat-label, .stat-note { color: var(--muted); font-size: 0.9rem; }
+.stat-value { font-size: 2.75rem; font-weight: 600; line-height: 1.2; }
+.stat-dish .stat-value { font-size: clamp(1.25rem, 2.6vw, 1.75rem); text-wrap: balance; }
+/* Swap the last two, so each row has one wide card and one narrow card */
+.stat:nth-child(3) { order: 2; }
+.stat:nth-child(4) { order: 1; }
+
+.upsets { margin-top: 16px; }
+.upset { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.upset-gap { flex: none; width: 64px; color: var(--accent); font-size: 1.75rem; font-weight: 600; line-height: 1.1; text-align: center; }
+.upset-gap span { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+
+.verdicts { display: grid; gap: 16px; margin-top: 16px; }
+
+.chart { position: relative; height: 300px; margin-top: 16px; } /* Chart.js fills this box */
+.chart-tall { height: 400px; }
+
+.analysis summary { min-height: 44px; padding: 10px 0; color: var(--muted); cursor: pointer; }
+.analysis summary:hover { color: var(--text); }
+
+.analysis table { width: 100%; margin-top: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.analysis th, .analysis td { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.analysis th:first-child { padding-left: 0; text-align: left; }
+.analysis thead th { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+.analysis tbody th { font-weight: 500; }
+.analysis tbody tr:last-child > * { border-bottom: 0; }
 /* ===== Reset box and warning ===== */
 dialog {
   margin: auto;
@@ -522,6 +602,19 @@ dialog p { margin: 12px 0 24px; color: var(--muted); }
   #other-finishers { gap: 12px; }
   .finisher .photo { height: 96px; }
   .finisher h2 { font-size: 1rem; }
+
+  .analysis section { margin-top: 48px; }
+  .analysis-empty { padding: 24px; }
+  .panel { padding: 16px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { padding: 16px; }
+  .stat-dish { grid-column: 1 / -1; order: 0 !important; }
+  .stat:not(.stat-dish) { order: 1; }
+  .stat .photo { width: 80px; height: 80px; }
+  .stat-value { font-size: 2.25rem; }
+  .upset { gap: 12px; }
+  .chart-tall { height: 340px; }
+  .analysis th, .analysis td { padding-left: 8px; font-size: 0.9rem; }
 
   .card { grid-template-columns: 28px 64px 1fr auto; gap: 12px; padding: 12px; }
   .card .photo { height: 72px; }

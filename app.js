@@ -243,6 +243,7 @@ get("welcome-reset-button").addEventListener("click", askToReset);
 get("cancel-reset-button").addEventListener("click", () => get("reset-dialog").close());
 get("confirm-reset-button").addEventListener("click", resetScores);
 setUpTournament();
+setUpAnalysis();
 
 // If every dish already has a score, go straight to the leaderboard
 if (DISHES.every(isScored)) {
