@@ -5,6 +5,8 @@ const MAX_SCORE = 10;         // highest score on the slider
 const SCORE_STEP = 0.5;       // 0.5 means half points
 const STARTING_SCORE = 5;     // where the slider sits for each new dish
 const PHOTO_FOLDER = "images/";
+const PODIUM_PLACES = 3;      // how many dishes stand on the podium (style.css has gold, silver and bronze)
+const CARD_DELAY = 60;        // milliseconds between each leaderboard card sliding in
 const STORAGE_KEY = "food-leaderboard-scores"; // the label her scores are saved under
 
 
@@ -158,10 +160,29 @@ function getRankedDishes() {
   );
 }
 
+// One of the top 3, standing on a gold, silver or bronze block
+function makePodiumPlace(dish, index) {
+  const place = makeElement("li", `podium-place place-${index + 1}`);
+  // 3rd arrives first and 1st arrives last, to build some suspense
+  place.style.animationDelay = `${(PODIUM_PLACES - 1 - index) * CARD_DELAY}ms`;
+
+  const photo = makeElement("div", "photo photo-small");
+  showPhoto(photo, dish);
+
+  const block = makeElement("div", "podium-block");
+  block.append(
+    makeElement("span", "podium-rank", index + 1),
+    makeElement("span", "podium-score", formatScore(scores[dish.name]))
+  );
+
+  place.append(photo, makeElement("h2", "", dish.name), makeElement("p", "cuisine", dish.cuisine), block);
+  return place;
+}
+
 function makeCard(dish, index) {
   const qualified = index < QUALIFYING_PLACES;
   const card = makeElement("li", qualified ? "card qualified" : "card");
-  card.style.animationDelay = `${index * 60}ms`; // cards arrive one after another
+  card.style.animationDelay = `${index * CARD_DELAY}ms`; // cards arrive one after another
 
   const photo = makeElement("div", "photo photo-small");
   showPhoto(photo, dish);
@@ -178,7 +199,13 @@ function makeCard(dish, index) {
 
 function showLeaderboard() {
   get("leaderboard-text").textContent = `The top ${QUALIFYING_PLACES} dishes qualify for the tournament.`;
-  get("leaderboard-list").replaceChildren(...getRankedDishes().map(makeCard));
+
+  const cards = getRankedDishes().map((dish, index) =>
+    index < PODIUM_PLACES ? makePodiumPlace(dish, index) : makeCard(dish, index)
+  );
+  get("podium").replaceChildren(...cards.slice(0, PODIUM_PLACES));
+  get("leaderboard-list").replaceChildren(...cards.slice(PODIUM_PLACES));
+
   updateTournamentButton();
   showScreen("leaderboard-screen");
   get("leaderboard-title").focus({ preventScroll: true });

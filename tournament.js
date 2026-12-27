@@ -2,6 +2,9 @@
 const TOURNAMENT_KEY = "food-leaderboard-tournament";      // where the current tournament is saved
 const HISTORY_KEY = "food-leaderboard-tournament-history"; // where finished tournaments are saved
 const PICK_PAUSE = 400; // milliseconds before a new match accepts a tap, so a double-tap can't pick twice
+const RESULT_TIME = 450; // milliseconds the winner glows before the next match (matches --result-time in style.css)
+const CONFETTI_PIECES = 90;
+const CONFETTI_TIME = 2600; // milliseconds before the confetti is cleared away
 
 // The bracket, in the order the matches are played.
 // "seeds" means those two seeds play each other.
@@ -31,6 +34,8 @@ const TOURNAMENT_SIZE = 8; // the bracket above is drawn for 8 dishes
 // "matches" only holds matches that have been played, so its length tells us which match is next.
 let tournament = loadTournament(); // null means there isn't one
 let matchShownAt = 0;
+let isShowingResult = false; // true while the winner is glowing, so nothing else can be pressed
+let bracketOpener = null;    // the "View bracket" button that was pressed, so Back knows where to go
 
 function loadSaved(key) {
   try {
@@ -93,6 +98,7 @@ function updateTournamentButton() {
   const button = get("tournament-button");
   button.textContent = isTournamentUnfinished() ? "Continue tournament" : "Start tournament";
   button.disabled = !isTournamentUnfinished() && !canStartTournament();
+  get("leaderboard-bracket-button").hidden = tournament === null;
 }
 
 function canStartTournament() {
@@ -156,7 +162,11 @@ function showMatch() {
   get("match-title").textContent = matchesInRound === 1
     ? bracketMatch.round
     : `${bracketMatch.round} ${bracketMatch.number} of ${matchesInRound}`;
-  get("match-dishes").replaceChildren(...getMatchDishes(bracketMatch).map(makeDishButton));
+
+  const [left, right] = getMatchDishes(bracketMatch).map(makeDishButton);
+  left.classList.add("from-left");
+  right.classList.add("from-right");
+  get("match-dishes").replaceChildren(left, makeElement("span", "versus", "VS"), right);
   get("undo-button").hidden = tournament.matches.length === 0;
 
   showScreen("match-screen");
@@ -174,11 +184,12 @@ function makeDishButton(dish) {
     makeElement("span", "match-dish-name", dish.name),
     makeElement("span", "cuisine", dish.cuisine)
   );
-  button.addEventListener("click", () => pickWinner(dish));
+  button.addEventListener("click", () => pickWinner(dish, button));
   return button;
 }
 
-function pickWinner(dish) {
+function pickWinner(dish, button) {
+  if (isShowingResult) return;
   if (Date.now() - matchShownAt < PICK_PAUSE) return; // probably a double-tap
 
   const bracketMatch = BRACKET[tournament.matches.length];
@@ -196,11 +207,27 @@ function pickWinner(dish) {
     save(HISTORY_KEY, [...loadHistory(), tournament]);
   }
 
+  // Save straight away, so the pick is safe even if the page closes during the animation
   save(TOURNAMENT_KEY, tournament);
-  showTournament();
+  showResult(button);
+}
+
+// Makes the winner glow and the loser fade (see .won and .lost in style.css), then moves on
+function showResult(winningButton) {
+  isShowingResult = true;
+  get("match-dishes").querySelectorAll(".match-dish").forEach((button) => {
+    button.classList.add(button === winningButton ? "won" : "lost");
+  });
+
+  setTimeout(() => {
+    isShowingResult = false;
+    showTournament();
+  }, RESULT_TIME);
 }
 
 function undoLastPick() {
+  if (isShowingResult) return;
+
   // If the final is being undone, this result no longer belongs in the history
   if (!isTournamentUnfinished()) {
     tournament.finishedAt = null;
@@ -210,6 +237,92 @@ function undoLastPick() {
   tournament.matches.pop();
   save(TOURNAMENT_KEY, tournament);
   showTournament();
+}
+
+
+// ===== BRACKET SCREEN =====
+
+function showBracket(event) {
+  if (isShowingResult) return;
+  bracketOpener = event.currentTarget;
+
+  // One column per round
+  const rounds = [...new Set(BRACKET.map((match) => match.round))];
+  get("bracket").replaceChildren(...rounds.map(makeRound));
+
+  showScreen("bracket-screen");
+  get("bracket-title").focus({ preventScroll: true });
+  sendWinnersForward();
+}
+
+function closeBracket() {
+  showScreen(bracketOpener.closest(".screen").id);
+  bracketOpener.focus({ preventScroll: true });
+  matchShownAt = Date.now(); // so a double-tap on Back can't pick a dish
+}
+
+function makeRound(round) {
+  const matches = BRACKET.filter((match) => match.round === round);
+  const column = makeElement("section", "round");
+  const list = makeElement("ol", "round-matches");
+  list.append(...matches.map(makeBracketMatch));
+  column.append(makeElement("h2", "", matches.length > 1 ? `${round}s` : round), list);
+  return column;
+}
+
+function makeBracketMatch(bracketMatch) {
+  const played = findMatch(bracketMatch.id);
+  const item = makeElement("li", played ? "bracket-match played" : "bracket-match");
+  const pair = makeElement("div", "bracket-pair");
+
+  [0, 1].forEach((position) => {
+    pair.append(makeSlot(bracketMatch, position, played));
+  });
+  item.append(pair);
+  return item;
+}
+
+// One dish in the bracket, or an empty space if we don't know who will be there yet
+function makeSlot(bracketMatch, position, played) {
+  // From the semi-finals on, each space is filled by the winner of an earlier match
+  const cameFrom = bracketMatch.winnersOf ? bracketMatch.winnersOf[position] : null;
+  const earlierMatch = cameFrom ? findMatch(cameFrom) : null;
+  if (cameFrom && !earlierMatch) return makeElement("div", "slot slot-empty", "To be decided");
+
+  const dish = cameFrom
+    ? getWinner(earlierMatch)
+    : tournament.entrants.find((entrant) => entrant.seed === bracketMatch.seeds[position]);
+
+  const slot = makeElement("div", "slot");
+  const photo = makeElement("div", "photo photo-small");
+  showPhoto(photo, dish);
+  slot.append(photo, makeElement("span", "slot-name", dish.name));
+
+  if (played) {
+    const won = played.winner === dish.name;
+    slot.classList.add(won ? "slot-won" : "slot-lost");
+    slot.append(makeElement("span", "visually-hidden", won ? "Won" : "Lost"));
+  }
+  slot.dataset.match = bracketMatch.id;
+  if (cameFrom) slot.dataset.cameFrom = cameFrom;
+  return slot;
+}
+
+// Makes each winner glide from its old match into the next round.
+// We measure how far apart the two spaces are, then the "advance" animation in style.css does the moving.
+function sendWinnersForward() {
+  const moves = [...get("bracket").querySelectorAll("[data-came-from]")].map((slot) => {
+    const oldSlot = get("bracket").querySelector(`.slot-won[data-match="${slot.dataset.cameFrom}"]`);
+    const from = oldSlot.getBoundingClientRect();
+    const to = slot.getBoundingClientRect();
+    return { slot, x: from.left - to.left, y: from.top - to.top };
+  });
+
+  moves.forEach(({ slot, x, y }) => {
+    slot.style.setProperty("--from-x", `${x}px`);
+    slot.style.setProperty("--from-y", `${y}px`);
+    slot.classList.add(slot.dataset.match === "F" ? "advance-late" : "advance");
+  });
 }
 
 
@@ -231,6 +344,26 @@ function showChampion() {
 
   showScreen("champion-screen");
   get("champion-name").focus({ preventScroll: true });
+  throwConfetti();
+}
+
+// Each piece gets its own random direction, colour and spin. The movement itself is in style.css.
+function throwConfetti() {
+  const colours = ["#f2b84b", "#ffe9ad", "#f7f1e3", "#d9654f", "#4fa884"];
+  const random = (min, max) => min + Math.random() * (max - min);
+
+  const pieces = Array.from({ length: CONFETTI_PIECES }, (_, index) => {
+    const piece = makeElement("span");
+    piece.style.background = colours[index % colours.length];
+    piece.style.setProperty("--x", `${random(-48, 48)}vw`);
+    piece.style.setProperty("--y", `${random(-12, 30)}vh`);
+    piece.style.setProperty("--spin", `${random(-900, 900)}deg`);
+    piece.style.animationDelay = `${random(0, 150)}ms`;
+    return piece;
+  });
+
+  get("confetti").replaceChildren(...pieces);
+  setTimeout(() => pieces.forEach((piece) => piece.remove()), CONFETTI_TIME);
 }
 
 function makeFinisher(label, dish) {
@@ -254,6 +387,10 @@ function setUpTournament() {
   get("tournament-button").addEventListener("click", startOrContinueTournament);
   get("undo-button").addEventListener("click", undoLastPick);
   get("undo-final-button").addEventListener("click", undoLastPick);
+  document.querySelectorAll(".view-bracket").forEach((button) => {
+    button.addEventListener("click", showBracket);
+  });
+  get("bracket-back-button").addEventListener("click", closeBracket);
   get("view-leaderboard-button").addEventListener("click", showLeaderboard);
   get("new-tournament-button").addEventListener("click", startTournament);
 }

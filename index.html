@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jamie's Food Awards</title>
+  <!-- The heading font, from Google Fonts. Offline, style.css falls back to a built-in font. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Only one of these five screens is visible at a time. app.js and tournament.js switch between them. -->
+  <!-- Only one of these six screens is visible at a time. app.js and tournament.js switch between them. -->
 
   <!-- SCREEN 1: Welcome -->
   <main id="welcome-screen" class="screen welcome" hidden>
@@ -45,8 +49,12 @@
   <main id="leaderboard-screen" class="screen leaderboard" hidden>
     <h1 id="leaderboard-title" tabindex="-1">The leaderboard</h1>
     <p id="leaderboard-text" class="intro"></p>
-    <button id="tournament-button" class="button" disabled>Start tournament</button>
-    <ol id="leaderboard-list"></ol>
+    <div class="leaderboard-buttons">
+      <button id="tournament-button" class="button" disabled>Start tournament</button>
+      <button id="leaderboard-bracket-button" class="button button-quiet view-bracket" hidden>View bracket</button>
+    </div>
+    <ol id="podium"></ol>
+    <ol id="leaderboard-list" start="4"></ol>
     <button id="reset-button" class="text-button">Reset all scores</button>
   </main>
 
@@ -55,17 +63,43 @@
     <h1 id="match-title" tabindex="-1"></h1>
     <p class="intro">Pick your winner.</p>
     <div id="match-dishes" class="match-dishes"></div>
+    <button class="button button-quiet view-bracket">View bracket</button>
     <button id="undo-button" class="text-button">Undo last pick</button>
   </main>
 
-  <!-- SCREEN 5: Champion -->
+  <!-- SCREEN 5: Bracket -->
+  <main id="bracket-screen" class="screen bracket-screen" hidden>
+    <h1 id="bracket-title" tabindex="-1">The bracket</h1>
+    <div id="bracket" class="bracket"></div>
+    <button id="bracket-back-button" class="button">Back</button>
+  </main>
+
+  <!-- SCREEN 6: Champion -->
   <main id="champion-screen" class="screen champion" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <svg class="trophy" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="trophy-gold" x1="0" x2="1">
+          <stop offset="0" stop-color="#b87a1e"/>
+          <stop offset="0.35" stop-color="#ffe9ad"/>
+          <stop offset="0.6" stop-color="#f2b84b"/>
+          <stop offset="1" stop-color="#a5670f"/>
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke="url(#trophy-gold)" stroke-width="6">
+        <path d="M34 24H14c0 24 8 36 26 38"/>
+        <path d="M86 24h20c0 24-8 36-26 38"/>
+      </g>
+      <path fill="url(#trophy-gold)" d="M30 12h60v22c0 24-12 40-25 43v13h11v8H44v-8h11V77C42 74 30 58 30 34z"/>
+      <rect fill="url(#trophy-gold)" x="34" y="101" width="52" height="11" rx="3"/>
+    </svg>
     <p class="intro">Your champion</p>
     <h1 id="champion-name" tabindex="-1"></h1>
     <p id="champion-cuisine" class="cuisine"></p>
     <div id="champion-photo" class="photo champion-photo"></div>
     <ul id="other-finishers"></ul>
     <div class="champion-buttons">
+      <button class="button button-quiet view-bracket">View bracket</button>
       <button id="view-leaderboard-button" class="button button-quiet">View leaderboard</button>
       <button id="new-tournament-button" class="button">New tournament</button>
     </div>
