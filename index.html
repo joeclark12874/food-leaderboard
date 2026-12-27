@@ -4,11 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jamie's Food Awards</title>
+  <!-- The heading font, from Google Fonts. Offline, style.css falls back to a built-in font. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <!-- Chart.js draws the charts on the Analysis page. "defer" means the game never waits for it.
+       "integrity" is a fingerprint: the browser refuses the file if it has been tampered with. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
 </head>
 <body>
 
-  <!-- Only one of these three screens is visible at a time. app.js switches between them. -->
+  <!-- The main menu, shown on every screen -->
+  <nav class="main-nav" aria-label="Main">
+    <button id="nav-game" aria-current="page">Game</button>
+    <button id="nav-analysis" aria-current="false">Analysis</button>
+  </nav>
+
+  <!-- Only one of these seven screens is visible at a time. app.js, tournament.js and analysis.js switch between them. -->
 
   <!-- SCREEN 1: Welcome -->
   <main id="welcome-screen" class="screen welcome" hidden>
@@ -45,27 +58,155 @@
   <main id="leaderboard-screen" class="screen leaderboard" hidden>
     <h1 id="leaderboard-title" tabindex="-1">The leaderboard</h1>
     <p id="leaderboard-text" class="intro"></p>
-    <ol id="leaderboard-list"></ol>
+    <div class="leaderboard-buttons">
+      <button id="tournament-button" class="button" disabled>Start tournament</button>
+      <button id="leaderboard-bracket-button" class="button button-quiet view-bracket" hidden>View bracket</button>
+    </div>
+    <ol id="podium"></ol>
+    <ol id="leaderboard-list" start="4"></ol>
     <button id="reset-button" class="text-button">Reset all scores</button>
+  </main>
+
+  <!-- SCREEN 4: Tournament match -->
+  <main id="match-screen" class="screen match" hidden>
+    <h1 id="match-title" tabindex="-1"></h1>
+    <p class="intro">Pick your winner.</p>
+    <div id="match-dishes" class="match-dishes"></div>
+    <button class="button button-quiet view-bracket">View bracket</button>
+    <button id="undo-button" class="text-button">Undo last pick</button>
+  </main>
+
+  <!-- SCREEN 5: Bracket -->
+  <main id="bracket-screen" class="screen bracket-screen" hidden>
+    <h1 id="bracket-title" tabindex="-1">The bracket</h1>
+    <div id="bracket" class="bracket"></div>
+    <button id="bracket-back-button" class="button">Back</button>
+  </main>
+
+  <!-- SCREEN 6: Champion -->
+  <main id="champion-screen" class="screen champion" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <svg class="trophy" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="trophy-gold" x1="0" x2="1">
+          <stop offset="0" stop-color="#b87a1e"/>
+          <stop offset="0.35" stop-color="#ffe9ad"/>
+          <stop offset="0.6" stop-color="#f2b84b"/>
+          <stop offset="1" stop-color="#a5670f"/>
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke="url(#trophy-gold)" stroke-width="6">
+        <path d="M34 24H14c0 24 8 36 26 38"/>
+        <path d="M86 24h20c0 24-8 36-26 38"/>
+      </g>
+      <path fill="url(#trophy-gold)" d="M30 12h60v22c0 24-12 40-25 43v13h11v8H44v-8h11V77C42 74 30 58 30 34z"/>
+      <rect fill="url(#trophy-gold)" x="34" y="101" width="52" height="11" rx="3"/>
+    </svg>
+    <p class="intro">Your champion</p>
+    <h1 id="champion-name" tabindex="-1"></h1>
+    <p id="champion-cuisine" class="cuisine"></p>
+    <div id="champion-photo" class="photo champion-photo"></div>
+    <ul id="other-finishers"></ul>
+    <div class="champion-buttons">
+      <button class="button button-quiet view-bracket">View bracket</button>
+      <button id="view-leaderboard-button" class="button button-quiet">View leaderboard</button>
+      <button id="new-tournament-button" class="button">New tournament</button>
+    </div>
+    <button id="undo-final-button" class="text-button">Undo last pick</button>
+  </main>
+
+  <!-- SCREEN 7: Analysis. analysis.js fills in all the empty lists and tables. -->
+  <main id="analysis-screen" class="screen analysis" hidden>
+    <h1 id="analysis-title" tabindex="-1">The analysis</h1>
+
+    <!-- Shown until the first tournament is finished -->
+    <div id="analysis-empty" class="analysis-empty">
+      <h2>No results to analyse yet</h2>
+      <p class="intro">Crown your first champion, then come back to see the upsets and favourites.</p>
+      <button id="analysis-back-button" class="button">Back to the game</button>
+    </div>
+
+    <div id="analysis-content" hidden>
+      <p id="analysis-text" class="intro"></p>
+      <ul id="headlines" class="stats"></ul>
+      <p id="chart-warning" class="note" hidden>The charts need an internet connection. Everything else still works.</p>
+
+      <section>
+        <h2>Upsets</h2>
+        <p id="upset-total" class="intro"></p>
+        <ol id="upset-list" class="upsets"></ol>
+      </section>
+
+      <section>
+        <h2>Head vs heart</h2>
+        <p class="intro">Did the dishes she scored highest go on to win?</p>
+        <div class="two-columns">
+          <div class="panel">
+            <h3>Heart favourites</h3>
+            <p class="note">Went further than their score predicted</p>
+            <ul id="heart-list" class="verdicts"></ul>
+          </div>
+          <div class="panel">
+            <h3>Underachievers</h3>
+            <p class="note">Scored high but went out early</p>
+            <ul id="under-list" class="verdicts"></ul>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="scatter-box">
+            <h3>Tasting score and round reached</h3>
+            <p class="note">Tap a shape to see the dish.</p>
+            <div class="chart chart-tall"><canvas id="scatter-chart" role="img" aria-label="Scatter chart of tasting score against round reached. The same numbers are in the table below."></canvas></div>
+          </div>
+          <details>
+            <summary>See the numbers</summary>
+            <table>
+              <thead><tr><th scope="col">Dish</th><th scope="col">Score</th><th scope="col">Seed</th><th scope="col">Predicted</th><th scope="col">Reached</th></tr></thead>
+              <tbody id="head-heart-table"></tbody>
+            </table>
+          </details>
+        </div>
+      </section>
+
+      <section>
+        <h2>Cuisines</h2>
+        <p id="cuisine-empty" class="intro" hidden>Score some dishes to see the averages.</p>
+        <div class="two-columns">
+          <div id="cuisine-box" class="panel">
+            <h3>Average tasting score</h3>
+            <div class="chart"><canvas id="cuisine-chart" role="img" aria-label="Bar chart of average tasting score by cuisine. The same numbers are in the table next to it."></canvas></div>
+          </div>
+          <div class="panel">
+            <h3>Scores and match wins</h3>
+            <table>
+              <thead><tr><th scope="col">Cuisine</th><th scope="col">Score</th><th scope="col">Matches won</th></tr></thead>
+              <tbody id="cuisine-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- Shown only if the browser refuses to save -->
   <p id="save-warning" class="save-warning" role="alert" hidden>
-    This browser isn't saving scores, so they will be lost when the page closes.
+    This browser isn't saving your progress, so it will be lost when the page closes.
   </p>
 
   <!-- The "are you sure?" box -->
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <h2 id="reset-title">Reset all scores?</h2>
-    <p>Every score will be deleted. This can't be undone.</p>
+    <p>Every score and any unfinished tournament will be deleted. This can't be undone. Finished tournaments are kept.</p>
     <div class="dialog-buttons">
       <button id="cancel-reset-button" class="button button-quiet">Keep scores</button>
       <button id="confirm-reset-button" class="button button-danger">Reset scores</button>
     </div>
   </dialog>
 
-  <!-- data.js must come first, because app.js uses the dishes in it -->
+  <!-- The order matters: app.js starts everything, so it must come last -->
   <script src="data.js"></script>
+  <script src="tournament.js"></script>
+  <script src="analysis.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,13 +1,25 @@
 /* ===== SETTINGS: change colours here ===== */
 :root {
-  --background: #10201c;
-  --panel: #1a2f29;
-  --line: #34504a;
+  --background: #0a1d18;
+  --panel: #14302a;
+  --panel-light: #1d4038;
+  --line: #315449;
   --text: #f7f1e3;
   --muted: #b3c2ba;
   --accent: #f2b84b;
   --danger: #ef8a75;
-  --heading-font: Didot, "Bodoni MT", Georgia, serif;
+  --chart-gold: #cf9025;     /* chart colours, chosen so colour-blind people can tell them apart */
+  --chart-blue: #5b93ee;
+  --gold: linear-gradient(135deg, #ffe9ad, #f2b84b 45%, #b87a1e);
+  --silver: linear-gradient(135deg, #ffffff, #c3ccd1 45%, #87949b);
+  --bronze: linear-gradient(135deg, #f6cfa6, #cd8a52 45%, #8f5428);
+  --on-metal: #1d1705;       /* text on gold, silver or bronze */
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  --glow: 0 0 0 2px var(--accent), 0 12px 48px rgb(242 184 75 / 0.45);
+  --radius: 18px;
+  --nav-height: 60px;
+  --result-time: 0.45s;      /* how long the winner glows (matches RESULT_TIME in tournament.js) */
+  --heading-font: "Bodoni Moda", Didot, "Bodoni MT", Georgia, serif;
   --body-font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 
@@ -17,15 +29,17 @@
 
 body {
   min-height: 100vh;
-  background: var(--background);
+  /* A soft spotlight from above, over the dark green */
+  background: radial-gradient(ellipse 90% 640px at 50% -120px, #2c5a49, transparent) no-repeat var(--background);
   color: var(--text);
   font-family: var(--body-font);
   line-height: 1.5;
+  overflow-x: clip; /* lets dishes slide in from the sides without a scrollbar */
 }
 
 h1, h2 {
   font-family: var(--heading-font);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -35,8 +49,11 @@ h1:focus { outline: none; }
   max-width: 1080px;
   margin: 0 auto;
   padding: 32px 24px;
-  animation: appear 0.5s ease-out;
+  animation: appear 0.4s ease-out;
 }
+
+/* Read out by screen readers, but not shown */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .intro { color: var(--muted); font-size: 1.125rem; max-width: 50ch; }
 .cuisine { color: var(--accent); }
@@ -48,14 +65,15 @@ button { font: inherit; cursor: pointer; }
   min-height: 52px;
   padding: 12px 32px;
   border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: var(--accent);
-  color: #1d1705;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--on-metal);
   font-weight: 600;
   transition: filter 0.2s, transform 0.2s;
 }
 .button:hover { filter: brightness(1.1); }
 .button:active { transform: scale(0.98); }
+.button:disabled { opacity: 0.4; cursor: not-allowed; filter: none; transform: none; }
 .button-quiet { background: transparent; border-color: var(--line); color: var(--text); }
 .button-danger { background: var(--danger); border-color: var(--danger); }
 
@@ -75,12 +93,32 @@ button:focus-visible, input:focus-visible {
   outline-offset: 4px;
 }
 
+/* ===== Main menu ===== */
+.main-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: var(--nav-height);
+  padding-top: 12px;
+}
+.main-nav button {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  transition: color 0.2s, background 0.2s;
+}
+.main-nav button:hover { color: var(--text); }
+.main-nav button[aria-current="page"] { background: var(--panel-light); color: var(--text); font-weight: 600; }
+
 /* ===== Photos =====
    The whole photo is shown, whatever its shape. A blurred copy fills the gaps. */
 .photo {
   position: relative;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--panel);
 }
 .photo img {
@@ -96,6 +134,7 @@ button:focus-visible, input:focus-visible {
   transform: scale(1.15);
 }
 .photo-small img { object-fit: cover; }
+.photo-small .photo-backdrop { display: none; } /* small photos fill their box, so no backdrop is needed */
 
 .photo-placeholder {
   position: absolute;
@@ -112,7 +151,7 @@ button:focus-visible, input:focus-visible {
 
 /* ===== Screen 1: Welcome ===== */
 .welcome {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--nav-height));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -125,7 +164,7 @@ button:focus-visible, input:focus-visible {
 /* ===== Screen 2: Tasting ===== */
 .progress { margin-bottom: 24px; }
 .progress-track { height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
-#progress-fill { height: 100%; width: 0; background: var(--accent); transition: width 0.5s ease-out; }
+#progress-fill { height: 100%; width: 0; background: var(--accent); transition: width 0.4s ease-out; }
 
 .dish {
   display: grid;
@@ -133,8 +172,8 @@ button:focus-visible, input:focus-visible {
   gap: 48px;
   align-items: center;
 }
-.dish.arriving { animation: appear 0.45s ease-out; }
-.photo-large { height: min(70vh, 620px); }
+.dish.arriving { animation: appear 0.4s ease-out; }
+.photo-large { height: min(70vh, 620px); border-radius: var(--radius); box-shadow: var(--shadow); }
 
 .dish-details h1 { font-size: clamp(2rem, 4vw, 3.25rem); margin: 4px 0 32px; }
 .dish-details label { color: var(--muted); }
@@ -158,7 +197,52 @@ input[type="range"] {
 /* ===== Screen 3: Leaderboard ===== */
 .leaderboard > h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); margin-bottom: 8px; }
 
-#leaderboard-list { list-style: none; padding: 0; margin: 32px 0; display: grid; gap: 12px; }
+.leaderboard-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* The podium: 2nd on the left, 1st in the middle, 3rd on the right */
+#podium {
+  list-style: none;
+  padding: 0;
+  margin: 40px auto 0;
+  max-width: 860px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: end;
+  text-align: center;
+}
+.podium-place { min-width: 0; animation: rise 0.45s ease-out backwards; }
+.place-1 { order: 2; --metal: var(--gold); --photo-height: 230px; --block-height: 132px; }
+.place-2 { order: 1; --metal: var(--silver); --photo-height: 180px; --block-height: 96px; }
+.place-3 { order: 3; --metal: var(--bronze); --photo-height: 180px; --block-height: 72px; }
+
+/* The metal frame is a gradient background showing through a see-through border */
+.podium-place .photo {
+  height: var(--photo-height);
+  border: 4px solid transparent;
+  border-radius: var(--radius);
+  background: var(--metal) border-box;
+  box-shadow: var(--shadow);
+}
+/* Room for the same number of lines under every photo, so a long name can't lift 3rd above 2nd */
+.podium-place h2 { display: grid; place-content: center; min-height: 2.2em; margin-top: 16px; font-size: clamp(1rem, 2.4vw, 1.5rem); }
+.podium-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: var(--block-height);
+  margin-top: 12px;
+  border-radius: 12px 12px 0 0;
+  background: var(--metal);
+  color: var(--on-metal);
+  font-family: var(--heading-font);
+  font-variant-numeric: lining-nums;
+}
+.podium-rank { font-size: 3.5rem; font-weight: 700; line-height: 1; }
+.podium-score { font-size: 1.5rem; font-weight: 600; }
+
+#leaderboard-list { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 12px; }
 
 .card {
   display: grid;
@@ -167,10 +251,10 @@ input[type="range"] {
   align-items: center;
   padding: 12px 20px 12px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  animation: appear 0.5s ease-out backwards;
+  border-radius: var(--radius);
+  animation: slide-from-left 0.4s ease-out backwards;
 }
-.card.qualified { background: var(--panel); }
+.card.qualified { background: var(--panel); box-shadow: var(--shadow); }
 
 .card .photo { height: 80px; }
 .card h2 { font-size: 1.35rem; }
@@ -186,20 +270,256 @@ input[type="range"] {
 .badge {
   padding: 4px 12px;
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 999px;
   color: var(--accent);
   font-size: 0.875rem;
 }
 
+/* ===== Screen 4: Tournament match ===== */
+.match { text-align: center; }
+.match h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin-bottom: 8px; }
+.match .intro { margin: 0 auto; }
+
+.match-dishes {
+  --photo-height: min(50vh, 460px);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* always side by side, even on phones */
+  gap: 48px;
+  margin: 24px 0;
+}
+.match-dish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 12px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+.match-dish .photo { width: 100%; height: var(--photo-height); margin-bottom: 12px; }
+
+/* Only for a mouse: on a phone, the glow would stick after a tap */
+@media (hover: hover) {
+  .match-dish:hover { transform: translateY(-6px); box-shadow: var(--glow); }
+}
+
+.from-left { animation: slide-from-left 0.4s ease-out backwards; }
+.from-right { animation: slide-from-right 0.4s ease-out backwards; }
+.match-dish.won { animation: win var(--result-time) ease-out forwards; }
+.match-dish.lost { animation: lose var(--result-time) ease-out forwards; }
+
+.versus {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(12px + var(--photo-height) / 2); /* halfway down the photos */
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 5px solid var(--background);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-metal);
+  font-family: var(--heading-font);
+  font-size: 2.25rem;
+  font-weight: 700;
+  pointer-events: none;
+  animation: pop 0.3s 0.15s ease-out backwards;
+}
+.match-dish-name {
+  font-family: var(--heading-font);
+  font-size: clamp(1.15rem, 3vw, 1.75rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* ===== Screen 5: Bracket ===== */
+.bracket-screen { text-align: center; }
+.bracket-screen h1 { font-size: clamp(2rem, 5vw, 3.25rem); }
+
+.bracket {
+  --gap: 56px; /* the space between columns, where the lines are drawn */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  margin: 32px 0;
+}
+.round { display: flex; flex-direction: column; min-width: 0; }
+.round h2 { margin-bottom: 8px; color: var(--accent); font-size: 1.35rem; }
+.round-matches { flex: 1; display: flex; flex-direction: column; list-style: none; padding: 0; }
+
+/* Every match takes an equal share of its column, which lines each one up with the pair before it */
+.bracket-match { position: relative; flex: 1; display: grid; align-items: center; padding: 10px 0; }
+.bracket-pair { display: grid; gap: 6px; min-width: 0; }
+
+/* The connecting lines. Each match draws a line out to the right that turns up or down to meet its partner... */
+.round:not(:last-child) .bracket-match::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  width: calc(var(--gap) / 2);
+  height: 50%;
+  border: 0 solid var(--line);
+  border-right-width: 2px;
+}
+.round:not(:last-child) .bracket-match:nth-child(odd)::after { top: 50%; border-top-width: 2px; border-top-right-radius: 10px; }
+.round:not(:last-child) .bracket-match:nth-child(even)::after { bottom: 50%; border-bottom-width: 2px; border-bottom-right-radius: 10px; }
+/* ...and the next match draws a short line back to them */
+.round:not(:first-child) .bracket-match::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: calc(50% - 1px);
+  width: calc(var(--gap) / 2);
+  border-top: 2px solid var(--line);
+}
+/* Lines turn gold once a match is played, or once both its dishes are known */
+.round .bracket-match.played::after,
+.round .bracket-match:not(:has(.slot-empty))::before { border-color: var(--accent); }
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: left;
+  line-height: 1.2;
+}
+.slot .photo { flex: none; width: 48px; height: 48px; border-radius: 8px; }
+.slot-name { min-width: 0; overflow-wrap: break-word; font-size: 0.95rem; }
+.slot-empty { justify-content: center; padding: 6px; border-style: dashed; background: var(--background); color: var(--muted); text-align: center; font-size: 0.9rem; }
+.slot-won { border-color: var(--accent); background: var(--panel-light); font-weight: 600; box-shadow: 0 0 20px rgb(242 184 75 / 0.22); }
+.slot-lost .photo { filter: grayscale(0.8) brightness(0.6); }
+.slot-lost .slot-name { color: var(--muted); }
+
+/* The champion's place in the final is solid gold */
+.round:last-child .slot-won { background: var(--gold); color: var(--on-metal); }
+
+.advance, .advance-late { position: relative; z-index: 1; animation: advance 0.45s 0.2s ease-in-out backwards; }
+.advance-late { animation-delay: 0.6s; } /* finalists wait for the semi-finalists to arrive */
+
+/* ===== Screen 6: Champion ===== */
+.champion { text-align: center; }
+.trophy { width: 112px; height: 112px; filter: drop-shadow(0 8px 24px rgb(242 184 75 / 0.4)); animation: pop 0.45s ease-out backwards; }
+
+.confetti { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.confetti span {
+  position: absolute;
+  left: 50%;
+  top: 25%;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  animation: confetti 2.3s backwards;
+}
+.champion .intro { margin: 0 auto; }
+.champion > h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin: 4px 0 8px; }
+.champion-photo {
+  height: min(50vh, 460px);
+  max-width: 720px;
+  margin: 24px auto 40px;
+  border: 5px solid transparent;
+  border-radius: 24px;
+  background: var(--gold) border-box;
+  box-shadow: 0 16px 72px rgb(242 184 75 / 0.3);
+  animation: pop 0.45s 0.1s ease-out backwards;
+}
+
+#other-finishers {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto 32px;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.finisher { min-width: 0; animation: rise 0.4s 0.25s ease-out backwards; }
+.finisher .photo { height: 140px; margin-bottom: 12px; }
+.finisher h2 { font-size: 1.15rem; margin: 4px 0; }
+.finisher-label { color: var(--muted); font-size: 0.9rem; }
+
+.champion-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 12px; }
+
+/* ===== Screen 7: Analysis ===== */
+.analysis > h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); margin-bottom: 8px; }
+.analysis section { margin-top: 72px; }
+.analysis section > h2 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 8px; }
+.analysis h3 { font-size: 1.125rem; font-weight: 600; }
+.analysis ul, .analysis ol { list-style: none; padding: 0; }
+.note { color: var(--muted); font-size: 0.9rem; }
+
+.analysis-empty { display: grid; justify-items: start; gap: 16px; margin-top: 24px; padding: 40px; border-radius: var(--radius); background: var(--panel); }
+.analysis-empty h2 { font-size: 1.75rem; }
+
+.panel { min-width: 0; margin-top: 20px; padding: 24px; border-radius: var(--radius); background: var(--panel); }
+.two-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); column-gap: 20px; }
+
+/* Stat cards: the two about a dish are wider, to fit its photo and name */
+.stats { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-top: 32px; }
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  animation: rise 0.45s ease-out backwards;
+}
+.stat:nth-child(2) { animation-delay: 0.06s; }
+.stat:nth-child(3) { animation-delay: 0.12s; }
+.stat:nth-child(4) { animation-delay: 0.18s; }
+.stat .photo { flex: none; width: 112px; height: 112px; }
+.stat-label, .stat-note { color: var(--muted); font-size: 0.9rem; }
+.stat-value { font-size: 2.75rem; font-weight: 600; line-height: 1.2; }
+.stat-dish .stat-value { font-size: clamp(1.25rem, 2.6vw, 1.75rem); text-wrap: balance; }
+/* Swap the last two, so each row has one wide card and one narrow card */
+.stat:nth-child(3) { order: 2; }
+.stat:nth-child(4) { order: 1; }
+
+.upsets { margin-top: 16px; }
+.upset { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.upset-gap { flex: none; width: 64px; color: var(--accent); font-size: 1.75rem; font-weight: 600; line-height: 1.1; text-align: center; }
+.upset-gap span { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+
+.verdicts { display: grid; gap: 16px; margin-top: 16px; }
+
+.chart { position: relative; height: 300px; margin-top: 16px; } /* Chart.js fills this box */
+.chart-tall { height: 400px; }
+
+.analysis summary { min-height: 44px; padding: 10px 0; color: var(--muted); cursor: pointer; }
+.analysis summary:hover { color: var(--text); }
+
+.analysis table { width: 100%; margin-top: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.analysis th, .analysis td { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.analysis th:first-child { padding-left: 0; text-align: left; }
+.analysis thead th { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+.analysis tbody th { font-weight: 500; }
+.analysis tbody tr:last-child > * { border-bottom: 0; }
 /* ===== Reset box and warning ===== */
 dialog {
   margin: auto;
   width: min(440px, calc(100% - 32px));
   padding: 32px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--panel);
   color: var(--text);
+  box-shadow: var(--shadow);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.65); }
 dialog p { margin: 12px 0 24px; color: var(--muted); }
@@ -208,9 +528,42 @@ dialog p { margin: 12px 0 24px; color: var(--muted); }
 
 .save-warning { padding: 16px 24px; text-align: center; color: var(--danger); }
 
-/* ===== Animation ===== */
+/* ===== Animations =====
+   Each @keyframes is a named recipe. An "animation:" line elsewhere in this file plays it.
+   If a recipe has no "to", the element finishes at its normal look and position. */
 @keyframes appear {
   from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(64px); }
+}
+@keyframes slide-from-left {
+  from { opacity: 0; transform: translateX(-60%); }
+}
+@keyframes slide-from-right {
+  from { opacity: 0; transform: translateX(60%); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes win {
+  50% { transform: scale(1.05); box-shadow: 0 0 0 4px var(--accent), 0 0 80px rgb(242 184 75 / 0.8); }
+  to { transform: scale(1.02); box-shadow: var(--glow); }
+}
+@keyframes lose {
+  to { opacity: 0; transform: scale(0.8); }
+}
+/* tournament.js measures the distance and fills in --from-x and --from-y */
+@keyframes advance {
+  from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); }
+  30% { opacity: 1; }
+}
+/* Bursts outwards quickly, then falls. tournament.js gives each piece its own --x, --y and --spin. */
+@keyframes confetti {
+  from { transform: translate(0, 0); animation-timing-function: ease-out; }
+  30% { transform: translate(var(--x), var(--y)) rotate(calc(var(--spin) / 3)); animation-timing-function: ease-in; }
+  to { transform: translate(var(--x), 90vh) rotate(var(--spin)); }
 }
 
 /* ===== Phones ===== */
@@ -224,6 +577,45 @@ dialog p { margin: 12px 0 24px; color: var(--muted); }
   .dish-details .button { margin-top: 12px; }
   .score-display { font-size: 3.5rem; }
 
+  #podium { gap: 8px; margin-top: 28px; }
+  .place-1 { --photo-height: 130px; --block-height: 96px; }
+  .place-2 { --photo-height: 104px; --block-height: 76px; }
+  .place-3 { --photo-height: 104px; --block-height: 60px; }
+  .podium-place .photo { border-width: 3px; }
+  .podium-place h2 { min-height: 3.3em; margin-top: 8px; }
+  .podium-place .cuisine { font-size: 0.875rem; }
+  .podium-block { gap: 8px; }
+  .podium-rank { font-size: 2.25rem; }
+  .podium-score { font-size: 1.15rem; }
+
+  .match-dishes { --photo-height: 38vh; gap: 12px; }
+  .match-dish { padding: 8px 8px 16px; }
+  .versus { width: 60px; height: 60px; border-width: 4px; font-size: 1.4rem; }
+
+  /* Photo above name, so all three columns fit without scrolling sideways */
+  .bracket { --gap: 18px; margin: 20px 0; }
+  .round h2 { font-size: 1rem; }
+  .slot { flex-direction: column; gap: 4px; padding: 4px 4px 6px; text-align: center; }
+  .slot .photo { width: 100%; height: 38px; }
+  .slot-name { width: 100%; font-size: 0.78rem; }
+
+  #other-finishers { gap: 12px; }
+  .finisher .photo { height: 96px; }
+  .finisher h2 { font-size: 1rem; }
+
+  .analysis section { margin-top: 48px; }
+  .analysis-empty { padding: 24px; }
+  .panel { padding: 16px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { padding: 16px; }
+  .stat-dish { grid-column: 1 / -1; order: 0 !important; }
+  .stat:not(.stat-dish) { order: 1; }
+  .stat .photo { width: 80px; height: 80px; }
+  .stat-value { font-size: 2.25rem; }
+  .upset { gap: 12px; }
+  .chart-tall { height: 340px; }
+  .analysis th, .analysis td { padding-left: 8px; font-size: 0.9rem; }
+
   .card { grid-template-columns: 28px 64px 1fr auto; gap: 12px; padding: 12px; }
   .card .photo { height: 72px; }
   .card h2 { font-size: 1.1rem; }
@@ -235,4 +627,7 @@ dialog p { margin: 12px 0 24px; color: var(--muted); }
 /* Respect people who have asked their device for less movement */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .confetti { display: none; }
+  .match-dish.won { box-shadow: var(--glow); }
+  .match-dish.lost { opacity: 0.2; }
 }
