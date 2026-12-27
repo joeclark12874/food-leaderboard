@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jamie's Food Awards</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Only one of these three screens is visible at a time. app.js switches between them. -->
+
+  <!-- SCREEN 1: Welcome -->
+  <main id="welcome-screen" class="screen welcome" hidden>
+    <h1>Jamie's Food Awards</h1>
+    <p id="welcome-text" class="intro"></p>
+    <button id="start-button" class="button">Start tasting round</button>
+    <button id="welcome-reset-button" class="text-button" hidden>Reset all scores</button>
+  </main>
+
+  <!-- SCREEN 2: Tasting round -->
+  <main id="tasting-screen" class="screen tasting" hidden>
+    <div class="progress">
+      <p id="progress-text"></p>
+      <div class="progress-track"><div id="progress-fill"></div></div>
+    </div>
+
+    <div id="dish" class="dish">
+      <div id="dish-photo" class="photo photo-large"></div>
+
+      <div class="dish-details">
+        <p id="dish-cuisine" class="cuisine"></p>
+        <h1 id="dish-name" tabindex="-1"></h1>
+
+        <label for="score-slider">Your taste score</label>
+        <p class="score-display"><span id="score-value"></span> <small>/ <span id="score-max"></span></small></p>
+        <input id="score-slider" type="range">
+
+        <button id="next-button" class="button">Next</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 3: Leaderboard -->
+  <main id="leaderboard-screen" class="screen leaderboard" hidden>
+    <h1 id="leaderboard-title" tabindex="-1">The leaderboard</h1>
+    <p id="leaderboard-text" class="intro"></p>
+    <ol id="leaderboard-list"></ol>
+    <button id="reset-button" class="text-button">Reset all scores</button>
+  </main>
+
+  <!-- Shown only if the browser refuses to save -->
+  <p id="save-warning" class="save-warning" role="alert" hidden>
+    This browser isn't saving scores, so they will be lost when the page closes.
+  </p>
+
+  <!-- The "are you sure?" box -->
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reset all scores?</h2>
+    <p>Every score will be deleted. This can't be undone.</p>
+    <div class="dialog-buttons">
+      <button id="cancel-reset-button" class="button button-quiet">Keep scores</button>
+      <button id="confirm-reset-button" class="button button-danger">Reset scores</button>
+    </div>
+  </dialog>
+
+  <!-- data.js must come first, because app.js uses the dishes in it -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
