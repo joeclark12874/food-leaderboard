@@ -8,7 +8,7 @@
 </head>
 <body>
 
-  <!-- Only one of these three screens is visible at a time. app.js switches between them. -->
+  <!-- Only one of these five screens is visible at a time. app.js and tournament.js switch between them. -->
 
   <!-- SCREEN 1: Welcome -->
   <main id="welcome-screen" class="screen welcome" hidden>
@@ -45,27 +45,51 @@
   <main id="leaderboard-screen" class="screen leaderboard" hidden>
     <h1 id="leaderboard-title" tabindex="-1">The leaderboard</h1>
     <p id="leaderboard-text" class="intro"></p>
+    <button id="tournament-button" class="button" disabled>Start tournament</button>
     <ol id="leaderboard-list"></ol>
     <button id="reset-button" class="text-button">Reset all scores</button>
   </main>
 
+  <!-- SCREEN 4: Tournament match -->
+  <main id="match-screen" class="screen match" hidden>
+    <h1 id="match-title" tabindex="-1"></h1>
+    <p class="intro">Pick your winner.</p>
+    <div id="match-dishes" class="match-dishes"></div>
+    <button id="undo-button" class="text-button">Undo last pick</button>
+  </main>
+
+  <!-- SCREEN 5: Champion -->
+  <main id="champion-screen" class="screen champion" hidden>
+    <p class="intro">Your champion</p>
+    <h1 id="champion-name" tabindex="-1"></h1>
+    <p id="champion-cuisine" class="cuisine"></p>
+    <div id="champion-photo" class="photo champion-photo"></div>
+    <ul id="other-finishers"></ul>
+    <div class="champion-buttons">
+      <button id="view-leaderboard-button" class="button button-quiet">View leaderboard</button>
+      <button id="new-tournament-button" class="button">New tournament</button>
+    </div>
+    <button id="undo-final-button" class="text-button">Undo last pick</button>
+  </main>
+
   <!-- Shown only if the browser refuses to save -->
   <p id="save-warning" class="save-warning" role="alert" hidden>
-    This browser isn't saving scores, so they will be lost when the page closes.
+    This browser isn't saving your progress, so it will be lost when the page closes.
   </p>
 
   <!-- The "are you sure?" box -->
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <h2 id="reset-title">Reset all scores?</h2>
-    <p>Every score will be deleted. This can't be undone.</p>
+    <p>Every score and any unfinished tournament will be deleted. This can't be undone. Finished tournaments are kept.</p>
     <div class="dialog-buttons">
       <button id="cancel-reset-button" class="button button-quiet">Keep scores</button>
       <button id="confirm-reset-button" class="button button-danger">Reset scores</button>
     </div>
   </dialog>
 
-  <!-- data.js must come first, because app.js uses the dishes in it -->
+  <!-- The order matters: app.js starts everything, so it must come last -->
   <script src="data.js"></script>
+  <script src="tournament.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

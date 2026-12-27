@@ -56,6 +56,7 @@ button { font: inherit; cursor: pointer; }
 }
 .button:hover { filter: brightness(1.1); }
 .button:active { transform: scale(0.98); }
+.button:disabled { opacity: 0.4; cursor: not-allowed; filter: none; transform: none; }
 .button-quiet { background: transparent; border-color: var(--line); color: var(--text); }
 .button-danger { background: var(--danger); border-color: var(--danger); }
 
@@ -158,6 +159,8 @@ input[type="range"] {
 /* ===== Screen 3: Leaderboard ===== */
 .leaderboard > h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); margin-bottom: 8px; }
 
+#tournament-button { margin-top: 24px; }
+
 #leaderboard-list { list-style: none; padding: 0; margin: 32px 0; display: grid; gap: 12px; }
 
 .card {
@@ -191,6 +194,61 @@ input[type="range"] {
   font-size: 0.875rem;
 }
 
+/* ===== Screen 4: Tournament match ===== */
+.match { text-align: center; }
+.match h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin-bottom: 8px; }
+.match .intro { margin: 0 auto; }
+
+.match-dishes {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* always side by side, even on phones */
+  gap: 24px;
+  margin: 24px 0 16px;
+}
+.match-dish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 12px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  transition: border-color 0.2s;
+}
+.match-dish:hover { border-color: var(--accent); }
+.match-dish .photo { width: 100%; height: min(50vh, 460px); margin-bottom: 12px; }
+.match-dish-name {
+  font-family: var(--heading-font);
+  font-size: clamp(1.15rem, 3vw, 1.75rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* ===== Screen 5: Champion ===== */
+.champion { text-align: center; }
+.champion .intro { margin: 0 auto; }
+.champion > h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin: 4px 0 8px; }
+.champion-photo { height: min(50vh, 460px); max-width: 720px; margin: 24px auto; }
+
+#other-finishers {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto 32px;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.finisher { min-width: 0; }
+.finisher .photo { height: 140px; margin-bottom: 12px; }
+.finisher h2 { font-size: 1.15rem; margin: 4px 0; }
+.finisher-label { color: var(--muted); font-size: 0.9rem; }
+
+.champion-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 12px; }
+
 /* ===== Reset box and warning ===== */
 dialog {
   margin: auto;
@@ -223,6 +281,14 @@ dialog p { margin: 12px 0 24px; color: var(--muted); }
   .dish-details h1 { margin-bottom: 12px; }
   .dish-details .button { margin-top: 12px; }
   .score-display { font-size: 3.5rem; }
+
+  .match-dishes { gap: 12px; }
+  .match-dish { padding: 8px 8px 16px; }
+  .match-dish .photo { height: 38vh; }
+
+  #other-finishers { gap: 12px; }
+  .finisher .photo { height: 96px; }
+  .finisher h2 { font-size: 1rem; }
 
   .card { grid-template-columns: 28px 64px 1fr auto; gap: 12px; padding: 12px; }
   .card .photo { height: 72px; }

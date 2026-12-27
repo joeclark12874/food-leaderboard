@@ -1,5 +1,5 @@
 // ===== SETTINGS: safe to change =====
-const QUALIFYING_PLACES = 8;  // how many dishes are marked "Qualified"
+const QUALIFYING_PLACES = 8;  // how many dishes are marked "Qualified" (the bracket in tournament.js needs 8)
 const MIN_SCORE = 0;          // lowest score on the slider
 const MAX_SCORE = 10;         // highest score on the slider
 const SCORE_STEP = 0.5;       // 0.5 means half points
@@ -179,6 +179,7 @@ function makeCard(dish, index) {
 function showLeaderboard() {
   get("leaderboard-text").textContent = `The top ${QUALIFYING_PLACES} dishes qualify for the tournament.`;
   get("leaderboard-list").replaceChildren(...getRankedDishes().map(makeCard));
+  updateTournamentButton();
   showScreen("leaderboard-screen");
   get("leaderboard-title").focus({ preventScroll: true });
 }
@@ -193,6 +194,7 @@ function askToReset() {
 function resetScores() {
   scores = {};
   saveScores();
+  clearTournament();
   get("reset-dialog").close();
   showWelcome();
 }
@@ -213,6 +215,7 @@ get("reset-button").addEventListener("click", askToReset);
 get("welcome-reset-button").addEventListener("click", askToReset);
 get("cancel-reset-button").addEventListener("click", () => get("reset-dialog").close());
 get("confirm-reset-button").addEventListener("click", resetScores);
+setUpTournament();
 
 // If every dish already has a score, go straight to the leaderboard
 if (DISHES.every(isScored)) {
